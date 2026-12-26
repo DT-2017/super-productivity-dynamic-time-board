@@ -32,7 +32,7 @@ function syncHelp(){
  const btn=$('toggleHelp');btn.textContent=t(showHelp?'hideHelp':'showHelp');btn.setAttribute('aria-pressed',String(showHelp));
  btn.title=t(showHelp?'hideHelp':'showHelp');
 }
-const styles={today:['#faebea','#eecdc9','#a44c43'],week:['#fcf2df','#efddb7','#8d6921'],month:['#e8f1f9','#ccdfeb','#39758a'],future:['#f0f1f2','#e0e3e6','#66707c']};
+const styles={today:'var(--c-warn, #a44c43)',week:'#8d6921',month:'var(--brand, #39758a)',future:'var(--ink, #66707c)'};
 function deadlineMessage(r){switch(r.kind){case 'overdueDay':return sub(t('dueLate'),{days:r.days});case 'overdueExact':return sub(t('dueLateTime'),{elapsed:L.formatElapsed(r.ms,lang)});case 'today':return t('dueToday');case 'soonDay':return r.days===1?t('dueTomorrow'):sub(t('dueIn'),{days:r.days});case 'soonExact':return sub(t('dueSoonTime'),{elapsed:L.formatElapsed(r.ms,lang)});default:return null;}}
 function timeMessage(r){switch(r.kind){case 'missedDay':return sub(t('planLate'),{days:r.days});case 'windowElapsed':return sub(t('windowPast'),{elapsed:L.formatElapsed(r.ms,lang)});case 'startElapsed':return sub(t('startPast'),{elapsed:L.formatElapsed(r.ms,lang)});case 'inWindow':return t('inWindow');case 'beforeStart':return sub(t('beforeStart'),{elapsed:L.formatElapsed(r.ms,lang)});default:return null;}}
 function clockLabel(timestamp){
@@ -84,7 +84,7 @@ function card(record,forRisk=false){const {task,result:r}=record;
  if(badges.children.length)el.append(badges);
  return el;}
 function headerLine(title,count){const head=node('div','section-title');head.append(node('span','',title),node('span','count',String(count)));return head;}
-function panel(title,hint,items,styleKey){const sec=node('section','lane');const [bg,border,ink]=styles[styleKey];sec.style.setProperty('--bg',bg);sec.style.setProperty('--border',border);sec.style.setProperty('--ink',ink);sec.append(headerLine(t(title),items.length),node('p','hint help-detail',t(hint)));sec.title=t(hint);
+function panel(title,hint,items,styleKey){const sec=node('section','lane');sec.style.setProperty('--lane-accent',styles[styleKey]);sec.append(headerLine(t(title),items.length),node('p','hint help-detail',t(hint)));sec.title=t(hint);
  if(!items.length)sec.append(node('div','empty',t('noData')));
  items.forEach(r=>sec.append(card(r)));return sec;}
 function updateToggle(button,items,isHidden){
