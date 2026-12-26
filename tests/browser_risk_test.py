@@ -1,9 +1,13 @@
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 p=Path(__file__).resolve().parents[1]/'index.html'
 saved={'data':None}
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    launch_options={'headless':True,'args':['--no-sandbox']}
+    executable=os.environ.get('PLAYWRIGHT_CHROMIUM_EXECUTABLE')
+    if executable: launch_options['executable_path']=executable
+    browser=pw.chromium.launch(**launch_options)
     ctx=browser.new_context(viewport={'width':1560,'height':980},locale='en-US',timezone_id='Asia/Tokyo')
     ctx.expose_binding('readPref',lambda source:saved['data'])
     ctx.expose_binding('writePref',lambda source,v:saved.update(data=v))
@@ -33,6 +37,43 @@ with sync_playwright() as pw:
     page.on('pageerror',lambda ex:errors.append(str(ex)))
     page.goto('about:blank');page.set_content(p.read_text('utf-8'));page.wait_for_timeout(500)
     assert page.locator('#riskDays').input_value()=='3'
+    theme_tokens = {
+        '--surface-1': '#fafaf9', '--surface-2': '#ffffff', '--ink': '#343c49', '--ink-on-channel': '52, 60, 73',
+        '--separator': '#dde2e6', '--divider': '#dde2e6',
+        '--brand': '#39758a',
+        '--c-warn': '#ad6326', '--focus-ring': '#628ed7',
+    }
+    page.evaluate("tokens => Object.entries(tokens).forEach(([key, value]) => document.documentElement.style.setProperty(key, value))", theme_tokens)
+    light_theme = page.evaluate("""() => ({
+      root: getComputedStyle(document.documentElement).backgroundColor,
+      rootText: getComputedStyle(document.documentElement).color,
+      task: getComputedStyle(document.querySelector('.task')).backgroundColor,
+      taskBorder: getComputedStyle(document.querySelector('.task')).borderTopColor,
+      button: getComputedStyle(document.querySelector('#reload')).backgroundColor,
+      lane: getComputedStyle(document.querySelector('.lane')).backgroundColor,
+      alerts: getComputedStyle(document.querySelector('.alerts')).backgroundColor,
+      badge: getComputedStyle(document.querySelector('.pill.danger')).backgroundColor,
+    })""")
+    theme_tokens.update({
+        '--surface-1': '#111827', '--surface-2': '#1f2937', '--ink': '#f3f4f6', '--ink-on-channel': '243, 244, 246',
+        '--separator': '#374151', '--divider': '#374151',
+        '--brand': '#93c5fd',
+        '--c-warn': '#fbbf24', '--focus-ring': '#60a5fa',
+    })
+    page.evaluate("tokens => Object.entries(tokens).forEach(([key, value]) => document.documentElement.style.setProperty(key, value))", theme_tokens)
+    dark_theme = page.evaluate("""() => ({
+      root: getComputedStyle(document.documentElement).backgroundColor,
+      rootText: getComputedStyle(document.documentElement).color,
+      task: getComputedStyle(document.querySelector('.task')).backgroundColor,
+      taskBorder: getComputedStyle(document.querySelector('.task')).borderTopColor,
+      button: getComputedStyle(document.querySelector('#reload')).backgroundColor,
+      lane: getComputedStyle(document.querySelector('.lane')).backgroundColor,
+      alerts: getComputedStyle(document.querySelector('.alerts')).backgroundColor,
+      badge: getComputedStyle(document.querySelector('.pill.danger')).backgroundColor,
+    })""")
+    assert light_theme['root'] != dark_theme['root'] and light_theme['rootText'] != dark_theme['rootText']
+    for surface in ('task', 'taskBorder', 'button', 'lane', 'alerts', 'badge'):
+        assert light_theme[surface] != dark_theme[surface], (surface, light_theme, dark_theme)
     def risk_titles():return page.locator('#alerts .task-title').all_text_contents()
     def rc():return page.locator('#alerts .count').inner_text()
     assert rc()=='5',(rc(),risk_titles()) # overdue, today, day2, day3, conflict
